@@ -1,0 +1,21 @@
+# Dependencies and generated files
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+myenv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration and generated video assets
+.env
+.env.*
+!*.env.example
+outputs/
+downloads/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
