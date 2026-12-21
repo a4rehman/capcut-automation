@@ -1,33 +1,29 @@
-version: '3.8'
-
+# Run from the repository root:
+#   docker compose -f deployment/docker-compose.yml up --build
 services:
   frontend:
     build:
-      context: .
-      dockerfile: ./deployment/Dockerfile.frontend
+      context: ..
+      dockerfile: deployment/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
       - "3000:3000"
+    depends_on:
+      - backend
 
   backend:
     build:
-      context: .
-      dockerfile: ./deployment/Dockerfile.backend
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OUTPUTS_ROOT: /app/outputs
     ports:
       - "8000:8000"
-    depends_on:
-      - redis
-      - postgres
+    volumes:
+      - outputs:/app/outputs
 
-  redis:
-    image: redis:alpine
-    ports:
-      - "6379:6379"
-
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: autotrend
-    ports:
-      - "5432:5432"
+volumes:
+  outputs:

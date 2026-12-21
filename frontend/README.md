@@ -1,3 +1,8 @@
 # AutoTrend AI Video Generator - Frontend
 
-This directory contains the frontend code for the AutoTrend AI Video Generator application. Built with Next.js, TypeScript, TailwindCSS, and other modern tools.
+Next.js (App Router, React 19) page for creating a short-video workflow plan.
+
+```bash
+npm ci
+NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+```

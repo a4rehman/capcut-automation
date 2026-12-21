@@ -20,3 +20,4 @@ downloads/
 .DS_Store
 Thumbs.db
 .vscode/
+.pytest_cache/

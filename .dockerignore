@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/__pycache__
+**/.venv
+venv
+myenv
+outputs
+.git
+.env
+.env.*
