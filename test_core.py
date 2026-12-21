@@ -74,7 +74,10 @@ def test_pinterest_search_url_rejects_empty():
 
 # ---------- FastAPI ----------
 
+from unittest import mock
+
 from fastapi.testclient import TestClient
+import backend.main as backend_main
 from backend.main import app
 
 client = TestClient(app)
@@ -101,6 +104,58 @@ def test_get_workflow_unknown_returns_404():
 def test_create_run_missing_template_returns_422():
     r = client.post("/api/runs", json={"template_path": "no/such.json", "image_paths": ["nope.png"]})
     assert r.status_code == 422
+
+
+def _make_inputs(td):
+    template = Path(td) / "template.json"
+    template.write_text("{}", encoding="utf-8")
+    asset = Path(td) / "a.jpg"
+    asset.write_bytes(b"x")
+    return str(template), [str(asset)]
+
+
+def test_create_run_writes_manifest_inside_outputs_root():
+    with tempfile.TemporaryDirectory() as td:
+        template, assets = _make_inputs(td)
+        root = (Path(td) / "outputs").resolve()
+        with mock.patch.object(backend_main, "OUTPUTS_ROOT", root):
+            r = client.post("/api/runs", json={"template_path": template, "image_paths": assets, "output_dir": "job1"})
+        assert r.status_code == 201
+        assert Path(r.json()["result"]["manifest_path"]).parent == root / "job1"
+
+
+def test_create_run_rejects_output_dir_outside_root():
+    with tempfile.TemporaryDirectory() as td:
+        template, assets = _make_inputs(td)
+        root = (Path(td) / "outputs").resolve()
+        with mock.patch.object(backend_main, "OUTPUTS_ROOT", root):
+            r = client.post("/api/runs", json={"template_path": template, "image_paths": assets, "output_dir": "../escape"})
+        assert r.status_code == 422
+        assert not (Path(td) / "escape").exists()
+
+
+def test_create_run_reports_missing_capcut_as_503():
+    with tempfile.TemporaryDirectory() as td:
+        template, assets = _make_inputs(td)
+        root = (Path(td) / "outputs").resolve()
+        with mock.patch.object(backend_main, "OUTPUTS_ROOT", root), mock.patch(
+            "automation_services.capcut_automation._launch_command", return_value=None
+        ):
+            r = client.post("/api/runs", json={"template_path": template, "image_paths": assets, "launch_capcut": True})
+        assert r.status_code == 503
+
+
+def test_create_run_launches_capcut():
+    with tempfile.TemporaryDirectory() as td:
+        template, assets = _make_inputs(td)
+        root = (Path(td) / "outputs").resolve()
+        with mock.patch.object(backend_main, "OUTPUTS_ROOT", root), mock.patch(
+            "automation_services.capcut_automation._launch_command", return_value=["capcut"]
+        ), mock.patch("automation_services.capcut_automation.subprocess.Popen") as popen:
+            r = client.post("/api/runs", json={"template_path": template, "image_paths": assets, "launch_capcut": True})
+        assert r.status_code == 201
+        assert r.json()["result"]["capcut"]["launched"] is True
+        popen.assert_called_once_with(["capcut"])
 
 
 if __name__ == "__main__":
